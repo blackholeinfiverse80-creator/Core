@@ -236,6 +236,30 @@ Each component provides its own health endpoint for detailed monitoring.
 - Consider load balancing for high-traffic scenarios
 - Monitor bucket storage growth
 
+## Render Deployment
+
+This repo includes a `render.yaml` manifest for Render deployment.
+The `render.yaml` defines a set of web services, including `prompt-runner` and `creator-core`.
+
+### Recommended first step
+Deploy `prompt-runner` and `creator-core` first, then add the remaining services.
+
+### Required environment variables for prompt-runner
+- `GROQ_API_KEY`
+- `CREATOR_CORE_URL` should point to the Creator Core service URL, for example:
+  `https://creator-core.onrender.com/creator-core/generate-blueprint`
+
+### Required environment variables for creator-core
+- `BHIV_CORE_URL` (when BHIV forwarding is enabled)
+- `BUCKET_URL` (if you later enable full pipeline artifact storage)
+
+### Verify the flow
+1. `prompt-runner` health: `GET /health`
+2. `creator-core` endpoint: `POST /creator-core/generate-blueprint`
+3. `prompt-runner` flow: `POST /run` or `POST /generate`
+
+If these work, the core + prompt-runner flow is operational.
+
 ## Troubleshooting
 
 ### Common Issues

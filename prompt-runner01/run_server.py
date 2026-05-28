@@ -28,4 +28,4 @@ print(f"[INFO] GROQ_API_KEY is set: {bool(os.environ.get('GROQ_API_KEY'))}")
 print(f"[INFO] CREATOR_CORE_URL: {os.environ.get('CREATOR_CORE_URL', 'NOT SET')}")
 print()
 
-subprocess.run([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '127.0.0.1', '--port', port], env=os.environ)
+subprocess.run([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '0.0.0.0', '--port', port], env=os.environ)

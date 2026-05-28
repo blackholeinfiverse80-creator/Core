@@ -1,157 +1,60 @@
-# Render Deployment Guide - Core Integrator Sprint
+# Render Deployment Guide
 
-## Prerequisites
-- GitHub repository with your code
-- Render account (free tier available)
+This repository includes a `render.yaml` manifest for deploying the BHIV system on Render.
+The primary goal is to make the Prompt Runner + Creator Core flow work first.
 
-## Step-by-Step Deployment
+## Services in render.yaml
 
-### 1. Prepare Repository
+- `prompt-runner` — starts `prompt-runner01/run_server.py`
+- `creator-core` — starts `creator-core/Core-Integrator-Sprint-1.1/main.py`
+- `bhiv-core` — starts `main.py`
+- `bhiv-bucket` — starts `bhiv_bucket.py` via `uvicorn`
+- `integration-bridge` — starts `integration_bridge_v2.py`
+
+## Minimum deploy for prompt-runner + creator-core flow
+
+1. Deploy `prompt-runner` and `creator-core` services.
+2. Set environment variables for each service.
+
+### prompt-runner env vars
+
+- `GROQ_API_KEY` = your Groq API key
+- `CREATOR_CORE_URL` = URL of Creator Core service, e.g. `https://creator-core.onrender.com/creator-core/generate-blueprint`
+
+### creator-core env vars
+
+- `BHIV_CORE_URL` (optional for now)
+- `BUCKET_URL` (optional for now)
+- `ENABLE_BHIV_FORWARD` = `false` by default
+
+## Verification
+
+Once both services are deployed and healthy, verify the core prompt flow:
+
+### 1. Prompt Runner health
+
 ```bash
-# Ensure all files are committed
-git add .
-git commit -m "Prepare for Render deployment"
-git push origin main
+curl https://prompt-runner.onrender.com/health
 ```
 
-### 2. Create Render Service
+### 2. Creator Core blueprint generation
 
-1. **Login to Render Dashboard**
-   - Go to https://render.com
-   - Sign in with GitHub
-
-2. **Create New Web Service**
-   - Click "New +" → "Web Service"
-   - Connect your GitHub repository
-   - Select the `Core-Integrator-Sprint-1.1-` directory
-
-3. **Configure Service Settings**
-   ```
-   Name: core-integrator-sprint
-   Environment: Python 3
-   Build Command: pip install -r requirements.txt
-   Start Command: python main.py
-   ```
-
-### 3. Environment Variables
-Set these in Render Dashboard → Environment:
-
-```
-DB_PATH=data/context.db
-NONCE_DB_PATH=data/nonce_store.db
-SSPL_ENABLED=false
-INTEGRATOR_USE_NOOPUR=false
-USE_MONGODB=false
-LOG_LEVEL=INFO
-VIDEO_SERVICE_URL=http://localhost:5002
-PORT=10000
-```
-
-### 4. Advanced Settings
-```
-Health Check Path: /system/health
-Auto-Deploy: Yes
-```
-
-## Database Setup
-
-### SQLite Configuration
-- **Location**: `data/context.db` (persistent disk)
-- **Backup**: Automatic with Render's persistent disk
-- **Size Limit**: 1GB on free tier
-
-### Database Initialization
-The app automatically creates tables on first run:
-- `interactions` - User interaction history
-- `generations` - Generation ID mappings
-- `nonces` - Security nonce storage
-
-## Monitoring & Health Checks
-
-### Health Endpoints
-- **Health Check**: `GET /system/health`
-- **Diagnostics**: `GET /system/diagnostics`
-- **Logs**: `GET /system/logs/latest`
-
-### Expected Response
-```json
-{
-  "status": "ok",
-  "dependencies": {
-    "database": "up",
-    "gateway": "up",
-    "noopur": "disabled",
-    "video_service": "disabled"
-  }
-}
-```
-
-## API Endpoints
-
-### Core Functionality
-- `POST /core` - Main processing endpoint
-- `GET /get-history?user_id={id}` - User history
-- `GET /get-context?user_id={id}` - Recent context
-
-### Creator Module
-- `POST /feedback` - Submit feedback
-- `GET /creator/history?user_id={id}` - Creator history
-
-## Testing Deployment
-
-### 1. Health Check
 ```bash
-curl https://your-app.onrender.com/system/health
-```
-
-### 2. Basic Request
-```bash
-curl -X POST https://your-app.onrender.com/core \
+curl -X POST https://creator-core.onrender.com/creator-core/generate-blueprint \
   -H "Content-Type: application/json" \
-  -d '{
-    "module": "sample_text",
-    "intent": "generate",
-    "user_id": "test_user",
-    "data": {"text": "Hello World"}
-  }'
+  -d '{"prompt":"Test prompt","module":"creator","intent":"generate","topic":"test","tasks":["task1"],"output_format":"text"}'
 ```
 
-## Troubleshooting
+### 3. Prompt Runner request flow
 
-### Common Issues
-1. **Database Connection**: Check DB_PATH environment variable
-2. **Port Binding**: Ensure PORT environment variable is set
-3. **Dependencies**: Verify requirements.txt is complete
-
-### Logs Access
 ```bash
-# View logs in Render Dashboard
-# Or use API endpoint
-curl https://your-app.onrender.com/system/logs/latest
+curl -X POST https://prompt-runner.onrender.com/run \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"Design a simple landing page"}'
 ```
 
-## Production Considerations
+## Notes
 
-### Security
-- SSPL disabled for initial deployment
-- Enable in production: `SSPL_ENABLED=true`
-- Add API keys for external services
-
-### Performance
-- Free tier: 512MB RAM, shared CPU
-- Upgrade to paid tier for production workloads
-- Consider Redis for session storage
-
-### Scaling
-- Horizontal scaling available on paid tiers
-- Database remains SQLite (single instance)
-- Consider PostgreSQL for multi-instance deployments
-
-## Deployment URL
-Your app will be available at:
-`https://core-integrator-sprint.onrender.com`
-
-## Support
-- Render Documentation: https://render.com/docs
-- Health Check: `/system/health`
-- API Documentation: `/docs`
+- `prompt-runner01/run_server.py` now binds to `0.0.0.0`, which is required for Render.
+- If you want full pipeline usage later, deploy `bhiv-core`, `bhiv-bucket`, and `integration-bridge`.
+- Replace hostnames in `render.yaml` with the actual Render-generated URLs if needed.
