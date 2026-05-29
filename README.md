@@ -44,8 +44,8 @@ python start_bhiv_pipeline.py
 
 # Option B: Manual startup (5 terminals)
 # Terminal 1: Prompt Runner
-cd prompt-runner01
-python run_server.py 8003
+# Start Prompt Runner from its separate deployment or IDE.
+# Make sure PROMPT_RUNNER_URL points to the external service.
 
 # Terminal 2: Creator Core
 cd creator-core/Core-Integrator-Sprint-1.1
@@ -55,7 +55,8 @@ python main.py
 python -m uvicorn main:app --host 0.0.0.0 --port 8001
 
 # Terminal 4: Integration Bridge
-python integration_bridge.py
+# Copy .env.integration_bridge.example to .env.integration_bridge and update the URLs.
+python start_integration_bridge.py
 
 # Terminal 5: Bucket
 python bhiv_bucket.py
@@ -290,7 +291,7 @@ If these work, the core + prompt-runner flow is operational.
 
 ### Adding New Components
 1. Update `bhiv_config.py` with new component URL/port
-2. Modify `integration_bridge.py` to include new component in flow
+2. Modify `integration_bridge_v2.py` to include new component in flow
 3. Update health checks and validation
 4. Test integration with `validate_full_integration.py`
 
@@ -304,15 +305,15 @@ If these work, the core + prompt-runner flow is operational.
 
 ```
 Core-Integrator-Sprint-1.1-/
-├── integration_bridge.py          # Main pipeline orchestrator
+├── integration_bridge_v2.py       # Main pipeline orchestrator
 ├── bhiv_bucket.py                 # Artifact storage system
 ├── validate_full_integration.py   # Comprehensive validation
 ├── test_integration.py            # Quick integration test
 ├── start_bhiv_pipeline.py         # Component startup script
+├── start_integration_bridge.py    # Bridge startup helper
 ├── bhiv_config.py                 # Configuration management
 ├── review_packets/
 │   └── full_integration_v1.md     # Review packet (MANDATORY)
-├── prompt-runner01/               # Prompt Runner component
 ├── creator-core/                  # Creator Core component
 └── README.md                      # This file
 ```
